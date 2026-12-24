@@ -3,59 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<title>Merry Christmas</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<title>粒子圣诞树</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Pinyon+Script&display=swap">
 <style>
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
     background: radial-gradient(ellipse at center, #0b2a1f 0%, #05120a 70%, #030805 100%);
-    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    touch-action: none;
-    overscroll-behavior: contain;
+    font-family: "Microsoft YaHei", sans-serif;
   }
-
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
+  canvas { display: block; }
 
   #title {
     position: fixed;
-    top: 20px;
+    top: 34px;
     left: 0;
     width: 100%;
     text-align: center;
     color: #ffe9a8;
     font-family: "Pinyon Script", "Brush Script MT", cursive;
-    font-size: 44px;
-    letter-spacing: 2px;
+    font-size: 58px;
+    letter-spacing: 3px;
     text-shadow:
       0 0 10px #ffb347,
       0 0 24px #ff8844,
-      0 0 40px rgba(255, 80, 50, 0.5);
+      0 0 40px rgba(255,80,50,0.5);
     pointer-events: none;
     z-index: 10;
   }
-
   @media (max-width: 480px) {
-    #title {
-      font-size: 34px;
-      top: 14px;
-    }
+    #title { font-size: 34px; top: 14px; }
   }
 </style>
 <script type="importmap">
@@ -78,12 +55,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x05120a, 0.028);
 
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
-camera.position.set(0, 1.5, 18);
+const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 300);
+camera.position.set(0, 1.5, 20);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -91,12 +68,6 @@ controls.enableDamping = true;
 controls.minDistance = 8;
 controls.maxDistance = 45;
 controls.enablePan = false;
-
-// 适配微信端：禁止双指缩放，保留单指旋转
-controls.touches = {
-  ONE: THREE.TOUCH.ROTATE,
-  TWO: THREE.TOUCH.DOLLY_PAN
-};
 
 // ---------- 1. 圣诞树主体粒子 ----------
 const treeCount = 12000;
@@ -160,7 +131,7 @@ const trunk = new THREE.Mesh(trunkGeo, trunkMat);
 trunk.position.y = -5.6;
 scene.add(trunk);
 
-// ---------- 2. 金色螺旋线 ----------
+// ---------- 2. 金色螺旋 ----------
 const spiralCount = 1800;
 const spiralPos = new Float32Array(spiralCount * 3);
 
@@ -190,7 +161,7 @@ const spiral = new THREE.Points(spiralGeo, new THREE.PointsMaterial({
 }));
 scene.add(spiral);
 
-// ---------- 3. 螺旋线上的彩球装饰 ----------
+// ---------- 2.5 螺旋彩球 ----------
 const ornamentGroup = new THREE.Group();
 const ornamentColors = [0xe8434f, 0xffd27a, 0x4aa8ff, 0xffffff, 0xff9ec7];
 const ORN_COUNT = 46;
@@ -216,16 +187,15 @@ for (let i = 0; i < ORN_COUNT; i++) {
 }
 scene.add(ornamentGroup);
 
-// ---------- 4. 树顶五角星 ----------
+// ---------- 3. 实心五角星（尖角朝上，固定不转） ----------
 function createStar() {
   const group = new THREE.Group();
   const outer = 0.6;
   const inner = 0.25;
   const shape = new THREE.Shape();
-
   for (let i = 0; i < 10; i++) {
     const radius = i % 2 === 0 ? outer : inner;
-    const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const angle = (i / 10) * Math.PI * 2 + Math.PI / 2;
     const x = Math.cos(angle) * radius;
     const y = Math.sin(angle) * radius;
     if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
@@ -257,11 +227,10 @@ function createStar() {
   group.position.set(0, 5.9, 0);
   return group;
 }
-
 const star = createStar();
 scene.add(star);
 
-// ---------- 5. 雪花 ----------
+// ---------- 4. 雪花 ----------
 const snowCount = 1200;
 const snowPos = new Float32Array(snowCount * 3);
 
@@ -282,7 +251,7 @@ const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
 }));
 scene.add(snow);
 
-// ---------- 6. 背景星点 ----------
+// ---------- 5. 背景星点 ----------
 const starCount = 600;
 const starPos = new Float32Array(starCount * 3);
 
@@ -303,7 +272,7 @@ const stars = new THREE.Points(starBgGeo, new THREE.PointsMaterial({
 }));
 scene.add(stars);
 
-// ---------- 7. 动画循环 ----------
+// ---------- 动画循环 ----------
 const clock = new THREE.Clock();
 
 function animate() {
@@ -314,7 +283,6 @@ function animate() {
   spiral.rotation.y         += 0.004;
   ornamentGroup.rotation.y  += 0.004;
 
-  star.lookAt(camera.position);
   star.children[1].intensity = 1.0 + Math.sin(t * 2.5) * 0.25;
 
   const snowArr = snow.geometry.attributes.position.array;
@@ -332,18 +300,10 @@ function animate() {
 }
 animate();
 
-// ---------- 8. 自适应 ----------
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// 微信端页面可见性恢复后继续渲染
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  }
+  renderer.setSize(innerWidth, innerHeight);
 });
 </script>
 
