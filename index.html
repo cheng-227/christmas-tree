@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Merry Christmas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(ellipse at center, #0b2a1f 0%, #05120a 70%, #030805 100%);
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    touch-action: none;
+    overscroll-behavior: contain;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  #title {
+    position: fixed;
+    top: 20px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    color: #ffe9a8;
+    font-family: "Pinyon Script", "Brush Script MT", cursive;
+    font-size: 44px;
+    letter-spacing: 2px;
+    text-shadow:
+      0 0 10px #ffb347,
+      0 0 24px #ff8844,
+      0 0 40px rgba(255, 80, 50, 0.5);
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @media (max-width: 480px) {
+    #title {
+      font-size: 34px;
+      top: 14px;
+    }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="title">Merry Christmas</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05120a, 0.028);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 300);
+camera.position.set(0, 1.5, 18);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 8;
+controls.maxDistance = 45;
+controls.enablePan = false;
+
+// 适配微信端：禁止双指缩放，保留单指旋转
+controls.touches = {
+  ONE: THREE.TOUCH.ROTATE,
+  TWO: THREE.TOUCH.DOLLY_PAN
+};
+
+// ---------- 1. 圣诞树主体粒子 ----------
+const treeCount = 12000;
+const treePos = new Float32Array(treeCount * 3);
+const treeCol = new Float32Array(treeCount * 3);
+
+const TREE_H = 11;
+const TREE_R = 4.3;
+
+function outlineNoise(t) {
+  return 1
+    + 0.16 * Math.sin(t * 18)
+    + 0.10 * Math.sin(t * 37 + 1.3)
+    + (Math.random() - 0.5) * 0.12;
+}
+
+for (let i = 0; i < treeCount; i++) {
+  const t = Math.pow(Math.random(), 0.85);
+  const y = -5.5 + t * TREE_H;
+  const baseR = (1 - t) * TREE_R;
+  const outline = outlineNoise(t);
+  const maxR = baseR * outline;
+  const r = Math.pow(Math.random(), 0.6) * maxR;
+  const a = Math.random() * Math.PI * 2;
+
+  const edge = r > maxR * 0.85 ? (Math.random() - 0.5) * 0.3 : 0;
+
+  treePos[i * 3]     = Math.cos(a) * (r + edge);
+  treePos[i * 3 + 1] = y + (Math.random() - 0.5) * 0.18;
+  treePos[i * 3 + 2] = Math.sin(a) * (r + edge);
+
+  const c = new THREE.Color().setHSL(
+    0.29 + Math.random() * 0.08,
+    0.7 + Math.random() * 0.2,
+    0.4 + Math.random() * 0.3
+  );
+  treeCol[i * 3]     = c.r;
+  treeCol[i * 3 + 1] = c.g;
+  treeCol[i * 3 + 2] = c.b;
+}
+
+const treeGeo = new THREE.BufferGeometry();
+treeGeo.setAttribute('position', new THREE.BufferAttribute(treePos, 3));
+treeGeo.setAttribute('color', new THREE.BufferAttribute(treeCol, 3));
+
+const treeMat = new THREE.PointsMaterial({
+  size: 0.08,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.95,
+  blending: THREE.AdditiveBlending
+});
+
+const tree = new THREE.Points(treeGeo, treeMat);
+scene.add(tree);
+
+// ---------- 树干 ----------
+const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 1.4, 10);
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.9 });
+const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+trunk.position.y = -5.6;
+scene.add(trunk);
+
+// ---------- 2. 金色螺旋线 ----------
+const spiralCount = 1800;
+const spiralPos = new Float32Array(spiralCount * 3);
+
+for (let i = 0; i < spiralCount; i++) {
+  const t = i / spiralCount;
+  const y = -5.5 + t * TREE_H;
+  const baseR = (1 - t) * (TREE_R - 0.25);
+  const jitterR = (Math.random() - 0.5) * 0.35;
+  const jitterA = (Math.random() - 0.5) * 0.18;
+  const r = baseR + jitterR;
+  const a = t * Math.PI * 16 + jitterA;
+
+  spiralPos[i * 3]     = Math.cos(a) * r;
+  spiralPos[i * 3 + 1] = y + (Math.random() - 0.5) * 0.15;
+  spiralPos[i * 3 + 2] = Math.sin(a) * r;
+}
+
+const spiralGeo = new THREE.BufferGeometry();
+spiralGeo.setAttribute('position', new THREE.BufferAttribute(spiralPos, 3));
+
+const spiral = new THREE.Points(spiralGeo, new THREE.PointsMaterial({
+  color: 0xffc857,
+  size: 0.11,
+  transparent: true,
+  opacity: 0.9,
+  blending: THREE.AdditiveBlending
+}));
+scene.add(spiral);
+
+// ---------- 3. 螺旋线上的彩球装饰 ----------
+const ornamentGroup = new THREE.Group();
+const ornamentColors = [0xe8434f, 0xffd27a, 0x4aa8ff, 0xffffff, 0xff9ec7];
+const ORN_COUNT = 46;
+
+for (let i = 0; i < ORN_COUNT; i++) {
+  const t = i / ORN_COUNT;
+  const y = -5.5 + t * TREE_H;
+  const r = (1 - t) * (TREE_R - 0.25);
+  const a = t * Math.PI * 16;
+
+  const ballGeo = new THREE.SphereGeometry(0.12 + Math.random() * 0.06, 12, 12);
+  const col = ornamentColors[i % ornamentColors.length];
+  const ballMat = new THREE.MeshStandardMaterial({
+    color: col,
+    emissive: col,
+    emissiveIntensity: 0.55,
+    roughness: 0.25,
+    metalness: 0.3
+  });
+  const ball = new THREE.Mesh(ballGeo, ballMat);
+  ball.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+  ornamentGroup.add(ball);
+}
+scene.add(ornamentGroup);
+
+// ---------- 4. 树顶五角星 ----------
+function createStar() {
+  const group = new THREE.Group();
+  const outer = 0.6;
+  const inner = 0.25;
+  const shape = new THREE.Shape();
+
+  for (let i = 0; i < 10; i++) {
+    const radius = i % 2 === 0 ? outer : inner;
+    const angle = (i / 10) * Math.PI * 2 - Math.PI / 2;
+    const x = Math.cos(angle) * radius;
+    const y = Math.sin(angle) * radius;
+    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.12,
+    bevelEnabled: true,
+    bevelSize: 0.03,
+    bevelThickness: 0.03,
+    bevelSegments: 2
+  });
+  geo.center();
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xf5b73a,
+    emissive: 0xe8962a,
+    emissiveIntensity: 0.85,
+    roughness: 0.3,
+    metalness: 0.15
+  });
+  const star = new THREE.Mesh(geo, mat);
+  group.add(star);
+
+  const glow = new THREE.PointLight(0xffd27a, 1.2, 9);
+  group.add(glow);
+
+  group.position.set(0, 5.9, 0);
+  return group;
+}
+
+const star = createStar();
+scene.add(star);
+
+// ---------- 5. 雪花 ----------
+const snowCount = 1200;
+const snowPos = new Float32Array(snowCount * 3);
+
+for (let i = 0; i < snowCount; i++) {
+  snowPos[i * 3]     = (Math.random() - 0.5) * 44;
+  snowPos[i * 3 + 1] = Math.random() * 30 - 8;
+  snowPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
+}
+
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+  color: 0xffffff,
+  size: 0.055,
+  transparent: true,
+  opacity: 0.85
+}));
+scene.add(snow);
+
+// ---------- 6. 背景星点 ----------
+const starCount = 600;
+const starPos = new Float32Array(starCount * 3);
+
+for (let i = 0; i < starCount; i++) {
+  starPos[i * 3]     = (Math.random() - 0.5) * 80;
+  starPos[i * 3 + 1] = (Math.random() - 0.5) * 50;
+  starPos[i * 3 + 2] = -30 - Math.random() * 20;
+}
+
+const starBgGeo = new THREE.BufferGeometry();
+starBgGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+
+const stars = new THREE.Points(starBgGeo, new THREE.PointsMaterial({
+  color: 0xffffff,
+  size: 0.04,
+  transparent: true,
+  opacity: 0.7
+}));
+scene.add(stars);
+
+// ---------- 7. 动画循环 ----------
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  tree.rotation.y           += 0.004;
+  spiral.rotation.y         += 0.004;
+  ornamentGroup.rotation.y  += 0.004;
+
+  star.lookAt(camera.position);
+  star.children[1].intensity = 1.0 + Math.sin(t * 2.5) * 0.25;
+
+  const snowArr = snow.geometry.attributes.position.array;
+  for (let i = 0; i < snowCount; i++) {
+    snowArr[i * 3 + 1] -= 0.02;
+    if (snowArr[i * 3 + 1] < -8) {
+      snowArr[i * 3 + 1] = 22;
+      snowArr[i * 3] = (Math.random() - 0.5) * 44;
+    }
+  }
+  snow.geometry.attributes.position.needsUpdate = true;
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ---------- 8. 自适应 ----------
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 微信端页面可见性恢复后继续渲染
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+});
+</script>
+
+</body>
+</html>
